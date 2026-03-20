@@ -1,0 +1,24 @@
+server:
+  http:
+    addr: 0.0.0.0:8000
+    timeout: 1s
+  grpc:
+    addr: 0.0.0.0:9000
+    timeout: 1s
+data:
+  database:
+    driver: mysql
+    source: root:root1234@tcp(127.0.0.1:13306)/review?charset=utf8mb4&parseTime=True
+  redis:
+    addr: 127.0.0.1:6379
+    read_timeout: 0.2s
+    write_timeout: 0.2s
+kafka:
+  brokers:
+    - "127.0.0.1:9092"
+  group_id: "review-job"
+  topic: "review-cdc"
+elasticsearch:
+  addresses:
+    - "http://127.0.0.1:9200"
+  index: "review"

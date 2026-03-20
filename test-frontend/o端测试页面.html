@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O端 - 运营后台测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .btn-success:hover {
+            box-shadow: 0 5px 20px rgba(17, 153, 142, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        .btn-danger:hover {
+            box-shadow: 0 5px 20px rgba(235, 51, 73, 0.4);
+        }
+        .result {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: none;
+        }
+        .result.success {
+            display: block;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            display: block;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .config-panel {
+            background: #f0f0f0;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .config-panel h3 {
+            margin-bottom: 12px;
+            color: #555;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+        .info-box p {
+            color: #1565c0;
+            font-size: 14px;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .audit-options {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .audit-option {
+            flex: 1;
+            padding: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .audit-option:hover {
+            border-color: #667eea;
+        }
+        .audit-option.selected {
+            border-color: #667eea;
+            background: #f3f4ff;
+        }
+        .audit-option.approve.selected {
+            border-color: #11998e;
+            background: #e8f5e9;
+        }
+        .audit-option.reject.selected {
+            border-color: #eb3349;
+            background: #ffebee;
+        }
+        .audit-option h4 {
+            margin-bottom: 4px;
+        }
+        .audit-option.approve h4 {
+            color: #11998e;
+        }
+        .audit-option.reject h4 {
+            color: #eb3349;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎛️ O端 - 运营后台测试页面</h1>
+
+        <!-- 配置面板 -->
+        <div class="card">
+            <div class="config-panel">
+                <h3>⚙️ 服务配置</h3>
+                <div class="row">
+                    <div class="form-group">
+                        <label>review-o 服务地址</label>
+                        <input type="text" id="serviceUrl" value="http://127.0.0.1:8485" placeholder="http://127.0.0.1:8485">
+                    </div>
+                    <div class="form-group">
+                        <label>操作人</label>
+                        <input type="text" id="opUser" value="admin">
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p>💡 <strong>提示：</strong>O端服务通过 review-o 聚合层调用，负责审核评价和申诉</p>
+            </div>
+        </div>
+
+        <!-- 审核评价 -->
+        <div class="card">
+            <h2>🔍 审核用户评价</h2>
+            <div class="info-box">
+                <p>📝 审核C端提交的评价，决定评价是否展示</p>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>评价ID (reviewID)</label>
+                    <input type="number" id="auditReviewId" placeholder="请输入评价ID">
+                </div>
+                <div class="form-group">
+                    <label>审核状态</label>
+                    <select id="auditStatus">
+                        <option value="2">通过 (展示)</option>
+                        <option value="3">拒绝 (隐藏)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>审核原因</label>
+                <input type="text" id="auditReason" value="内容合规" placeholder="请输入审核原因">
+            </div>
+            <div class="form-group">
+                <label>备注 (可选)</label>
+                <textarea id="auditRemarks" placeholder="请输入备注信息..."></textarea>
+            </div>
+            <button class="btn" onclick="auditReview()">提交审核</button>
+            <div id="auditResult" class="result"></div>
+        </div>
+
+        <!-- 审核申诉 -->
+        <div class="card">
+            <h2>⚖️ 审核商家申诉</h2>
+            <div class="info-box">
+                <p>🚨 审核B端提交的申诉，决定是否撤销评价</p>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>申诉ID (appealID)</label>
+                    <input type="number" id="auditAppealId" placeholder="请输入申诉ID">
+                </div>
+                <div class="form-group">
+                    <label>评价ID (reviewID)</label>
+                    <input type="number" id="auditAppealReviewId" placeholder="请输入评价ID">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>审核结果</label>
+                <select id="auditAppealStatus">
+                    <option value="2">通过 (支持申诉)</option>
+                    <option value="3">拒绝 (驳回申诉)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>审核原因</label>
+                <input type="text" id="auditAppealReason" value="申诉理由充分" placeholder="请输入审核原因">
+            </div>
+            <div class="form-group">
+                <label>备注 (可选)</label>
+                <textarea id="auditAppealRemarks" placeholder="请输入备注信息..."></textarea>
+            </div>
+            <button class="btn btn-success" onclick="auditAppeal()">提交审核</button>
+            <div id="auditAppealResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取配置
+        function getConfig() {
+            return {
+                baseUrl: document.getElementById('serviceUrl').value.trim(),
+                opUser: document.getElementById('opUser').value.trim() || 'admin'
+            };
+        }
+
+        // 显示结果
+        function showResult(elementId, success, message, data) {
+            const el = document.getElementById(elementId);
+            el.className = 'result ' + (success ? 'success' : 'error');
+            let html = `<strong>${success ? '✅ 成功' : '❌ 失败'}</strong><p>${message}</p>`;
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            el.innerHTML = html;
+        }
+
+        // 审核评价
+        async function auditReview() {
+            const config = getConfig();
+            const data = {
+                reviewID: parseInt(document.getElementById('auditReviewId').value),
+                status: parseInt(document.getElementById('auditStatus').value),
+                opUser: config.opUser,
+                opReason: document.getElementById('auditReason').value,
+                opRemarks: document.getElementById('auditRemarks').value || undefined
+            };
+
+            if (!data.reviewID) {
+                showResult('auditResult', false, '请输入评价ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${config.baseUrl}/o/v1/review/audit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    const statusText = data.status === 2 ? '通过' : '拒绝';
+                    showResult('auditResult', true, `评价审核${statusText}！`, result);
+                } else {
+                    showResult('auditResult', false, result.message || '审核失败', result);
+                }
+            } catch (error) {
+                showResult('auditResult', false, '请求失败: ' + error.message);
+            }
+        }
+
+        // 审核申诉
+        async function auditAppeal() {
+            const config = getConfig();
+            const data = {
+                appealID: parseInt(document.getElementById('auditAppealId').value),
+                reviewID: parseInt(document.getElementById('auditAppealReviewId').value),
+                status: parseInt(document.getElementById('auditAppealStatus').value),
+                opUser: config.opUser,
+                opReason: document.getElementById('auditAppealReason').value,
+                opRemarks: document.getElementById('auditAppealRemarks').value || undefined
+            };
+
+            if (!data.appealID || !data.reviewID) {
+                showResult('auditAppealResult', false, '请输入申诉ID和评价ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${config.baseUrl}/o/v1/appeal/audit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    const statusText = data.status === 2 ? '通过' : '拒绝';
+                    showResult('auditAppealResult', true, `申诉审核${statusText}！`, result);
+                } else {
+                    showResult('auditAppealResult', false, result.message || '审核失败', result);
+                }
+            } catch (error) {
+                showResult('auditAppealResult', false, '请求失败: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

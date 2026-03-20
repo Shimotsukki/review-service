@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B端 - 商家后台测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #11998e;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #11998e;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(17, 153, 142, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .btn-warning:hover {
+            box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4);
+        }
+        .result {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: none;
+        }
+        .result.success {
+            display: block;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            display: block;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .config-panel {
+            background: #f0f0f0;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .config-panel h3 {
+            margin-bottom: 12px;
+            color: #555;
+        }
+        .info-box {
+            background: #e8f5e9;
+            border-left: 4px solid #11998e;
+            padding: 12px;
+            margin-bottom: 16px;
+            border-radius: 4px;
+        }
+        .info-box p {
+            color: #2e7d32;
+            font-size: 14px;
+        }
+        .workflow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 16px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+        .workflow-step {
+            text-align: center;
+            flex: 1;
+        }
+        .workflow-step .icon {
+            width: 40px;
+            height: 40px;
+            background: #11998e;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-size: 18px;
+        }
+        .workflow-step p {
+            font-size: 12px;
+            color: #666;
+        }
+        .workflow-arrow {
+            color: #11998e;
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏪 B端 - 商家后台测试页面</h1>
+
+        <!-- 配置面板 -->
+        <div class="card">
+            <div class="config-panel">
+                <h3>⚙️ 服务配置</h3>
+                <div class="row">
+                    <div class="form-group">
+                        <label>review-c 服务地址</label>
+                        <input type="text" id="serviceUrl" value="http://127.0.0.1:8484" placeholder="http://127.0.0.1:8484">
+                    </div>
+                    <div class="form-group">
+                        <label>商家ID (storeID)</label>
+                        <input type="number" id="storeId" value="30001">
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <p>💡 <strong>提示：</strong>B端服务通过 review-c 聚合层调用，review-c 内部通过 gRPC 调用 review-b 核心服务</p>
+            </div>
+
+            <div class="workflow">
+                <div class="workflow-step">
+                    <div class="icon">1</div>
+                    <p>C端创建评价</p>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-step">
+                    <div class="icon">2</div>
+                    <p>B端回复/申诉</p>
+                </div>
+                <div class="workflow-arrow">→</div>
+                <div class="workflow-step">
+                    <div class="icon">3</div>
+                    <p>O端审核</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 回复评价 -->
+        <div class="card">
+            <h2>💬 回复用户评价</h2>
+            <div class="info-box">
+                <p>📝 先通过 C端页面创建评价，获取 reviewID 后在此回复</p>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>评价ID (reviewID)</label>
+                    <input type="number" id="replyReviewId" placeholder="请输入评价ID">
+                </div>
+                <div class="form-group">
+                    <label>商家ID</label>
+                    <input type="number" id="replyStoreId" value="30001">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>回复内容</label>
+                <textarea id="replyContent" placeholder="请输入回复内容，2-200个字符...">感谢您的评价，我们会继续努力！</textarea>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>图片信息 (可选)</label>
+                    <input type="text" id="replyPicInfo" placeholder="图片URL">
+                </div>
+                <div class="form-group">
+                    <label>视频信息 (可选)</label>
+                    <input type="text" id="replyVideoInfo" placeholder="视频URL">
+                </div>
+            </div>
+            <button class="btn" onclick="replyReview()">提交回复</button>
+            <div id="replyResult" class="result"></div>
+        </div>
+
+        <!-- 申诉评价 -->
+        <div class="card">
+            <h2>⚠️ 申诉评价</h2>
+            <div class="info-box">
+                <p>🚨 对于不合理的评价，商家可以发起申诉，等待运营审核</p>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>评价ID (reviewID)</label>
+                    <input type="number" id="appealReviewId" placeholder="请输入评价ID">
+                </div>
+                <div class="form-group">
+                    <label>商家ID</label>
+                    <input type="number" id="appealStoreId" value="30001">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>申诉原因</label>
+                <input type="text" id="appealReason" placeholder="请输入申诉原因" value="恶意差评">
+            </div>
+            <div class="form-group">
+                <label>申诉内容</label>
+                <textarea id="appealContent" placeholder="请输入详细申诉内容，2-200个字符...">该评价内容不实，用户未提供有效证据，请平台核实。</textarea>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>图片凭证 (可选)</label>
+                    <input type="text" id="appealPicInfo" placeholder="图片URL">
+                </div>
+                <div class="form-group">
+                    <label>视频凭证 (可选)</label>
+                    <input type="text" id="appealVideoInfo" placeholder="视频URL">
+                </div>
+            </div>
+            <button class="btn btn-warning" onclick="appealReview()">提交申诉</button>
+            <div id="appealResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取配置
+        function getConfig() {
+            return {
+                baseUrl: document.getElementById('serviceUrl').value.trim(),
+                storeId: parseInt(document.getElementById('storeId').value) || 30001
+            };
+        }
+
+        // 显示结果
+        function showResult(elementId, success, message, data) {
+            const el = document.getElementById(elementId);
+            el.className = 'result ' + (success ? 'success' : 'error');
+            let html = `<strong>${success ? '✅ 成功' : '❌ 失败'}</strong><p>${message}</p>`;
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            el.innerHTML = html;
+        }
+
+        // 回复评价
+        async function replyReview() {
+            const config = getConfig();
+            const data = {
+                reviewID: parseInt(document.getElementById('replyReviewId').value),
+                storeID: parseInt(document.getElementById('replyStoreId').value) || config.storeId,
+                content: document.getElementById('replyContent').value,
+                picInfo: document.getElementById('replyPicInfo').value || undefined,
+                videoInfo: document.getElementById('replyVideoInfo').value || undefined
+            };
+
+            if (!data.reviewID) {
+                showResult('replyResult', false, '请输入评价ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${config.baseUrl}/b/v1/review/reply`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('replyResult', true, '回复提交成功！', result);
+                } else {
+                    showResult('replyResult', false, result.message || '回复失败', result);
+                }
+            } catch (error) {
+                showResult('replyResult', false, '请求失败: ' + error.message);
+            }
+        }
+
+        // 申诉评价
+        async function appealReview() {
+            const config = getConfig();
+            const data = {
+                reviewID: parseInt(document.getElementById('appealReviewId').value),
+                storeID: parseInt(document.getElementById('appealStoreId').value) || config.storeId,
+                reason: document.getElementById('appealReason').value,
+                content: document.getElementById('appealContent').value,
+                picInfo: document.getElementById('appealPicInfo').value || undefined,
+                videoInfo: document.getElementById('appealVideoInfo').value || undefined
+            };
+
+            if (!data.reviewID) {
+                showResult('appealResult', false, '请输入评价ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${config.baseUrl}/b/v1/review/appeal`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('appealResult', true, '申诉提交成功！', result);
+                } else {
+                    showResult('appealResult', false, result.message || '申诉失败', result);
+                }
+            } catch (error) {
+                showResult('appealResult', false, '请求失败: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C端 - 用户评价测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .result {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: none;
+        }
+        .result.success {
+            display: block;
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.error {
+            display: block;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .result pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .review-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .review-item {
+            padding: 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: #fafafa;
+        }
+        .review-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        .review-item p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .review-item .meta {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+        .star-rating {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .star {
+            font-size: 24px;
+            cursor: pointer;
+            color: #ddd;
+            transition: color 0.2s;
+        }
+        .star.active {
+            color: #ffc107;
+        }
+        .config-panel {
+            background: #f0f0f0;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .config-panel h3 {
+            margin-bottom: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 C端 - 用户评价测试页面</h1>
+
+        <!-- 配置面板 -->
+        <div class="card">
+            <div class="config-panel">
+                <h3>⚙️ 服务配置</h3>
+                <div class="row">
+                    <div class="form-group">
+                        <label>review-c 服务地址</label>
+                        <input type="text" id="serviceUrl" value="http://127.0.0.1:8483" placeholder="http://127.0.0.1:8483">
+                    </div>
+                    <div class="form-group">
+                        <label>用户ID (userID)</label>
+                        <input type="number" id="userId" value="10001">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 创建评价 -->
+        <div class="card">
+            <h2>✨ 创建评价</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label>订单ID</label>
+                    <input type="number" id="orderId" value="20001">
+                </div>
+                <div class="form-group">
+                    <label>商家ID</label>
+                    <input type="number" id="storeId" value="30001">
+                </div>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>综合评分</label>
+                    <select id="score">
+                        <option value="5">⭐⭐⭐⭐⭐ (5分)</option>
+                        <option value="4">⭐⭐⭐⭐ (4分)</option>
+                        <option value="3">⭐⭐⭐ (3分)</option>
+                        <option value="2">⭐⭐ (2分)</option>
+                        <option value="1">⭐ (1分)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>服务评分</label>
+                    <select id="serviceScore">
+                        <option value="5">⭐⭐⭐⭐⭐ (5分)</option>
+                        <option value="4">⭐⭐⭐⭐ (4分)</option>
+                        <option value="3">⭐⭐⭐ (3分)</option>
+                        <option value="2">⭐⭐ (2分)</option>
+                        <option value="1">⭐ (1分)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>物流评分</label>
+                <select id="expressScore">
+                    <option value="5">⭐⭐⭐⭐⭐ (5分)</option>
+                    <option value="4">⭐⭐⭐⭐ (4分)</option>
+                    <option value="3">⭐⭐⭐ (3分)</option>
+                    <option value="2">⭐⭐ (2分)</option>
+                    <option value="1">⭐ (1分)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>评价内容</label>
+                <textarea id="content" placeholder="请输入评价内容，至少8个字符...">这个商品真的很不错，物流也很快，非常满意！</textarea>
+            </div>
+            <div class="row">
+                <div class="form-group">
+                    <label>图片信息 (可选)</label>
+                    <input type="text" id="picInfo" placeholder="图片URL，多个用逗号分隔">
+                </div>
+                <div class="form-group">
+                    <label>视频信息 (可选)</label>
+                    <input type="text" id="videoInfo" placeholder="视频URL">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="anonymous"> 匿名评价
+                </label>
+            </div>
+            <button class="btn" onclick="createReview()">提交评价</button>
+            <div id="createResult" class="result"></div>
+        </div>
+
+        <!-- 查询评价 -->
+        <div class="card">
+            <h2>🔍 查询评价详情</h2>
+            <div class="form-group">
+                <label>评价ID</label>
+                <input type="number" id="reviewId" placeholder="请输入评价ID">
+            </div>
+            <button class="btn btn-secondary" onclick="getReview()">查询评价</button>
+            <div id="queryResult" class="result"></div>
+        </div>
+
+        <!-- 查询用户所有评价 -->
+        <div class="card">
+            <h2>📋 我的评价列表</h2>
+            <div class="row">
+                <div class="form-group">
+                    <label>页码</label>
+                    <input type="number" id="page" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label>每页数量</label>
+                    <input type="number" id="size" value="10" min="1" max="100">
+                </div>
+            </div>
+            <button class="btn" onclick="listReviews()">查询列表</button>
+            <div id="listResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // 获取配置
+        function getConfig() {
+            return {
+                baseUrl: document.getElementById('serviceUrl').value.trim(),
+                userId: parseInt(document.getElementById('userId').value) || 10001
+            };
+        }
+
+        // 显示结果
+        function showResult(elementId, success, message, data) {
+            const el = document.getElementById(elementId);
+            el.className = 'result ' + (success ? 'success' : 'error');
+            let html = `<strong>${success ? '✅ 成功' : '❌ 失败'}</strong><p>${message}</p>`;
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            el.innerHTML = html;
+        }
+
+        // 创建评价
+        async function createReview() {
+            const config = getConfig();
+            const data = {
+                userID: config.userId,
+                orderID: parseInt(document.getElementById('orderId').value) || 20001,
+                storeID: parseInt(document.getElementById('storeId').value) || 30001,
+                score: parseInt(document.getElementById('score').value),
+                serviceScore: parseInt(document.getElementById('serviceScore').value),
+                expressScore: parseInt(document.getElementById('expressScore').value),
+                content: document.getElementById('content').value,
+                picInfo: document.getElementById('picInfo').value || undefined,
+                videoInfo: document.getElementById('videoInfo').value || undefined,
+                anonymous: document.getElementById('anonymous').checked
+            };
+
+            try {
+                const response = await fetch(`${config.baseUrl}/v1/review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('createResult', true, '评价创建成功！', result);
+                    // 保存 reviewID 到查询框
+                    if (result.reviewID) {
+                        document.getElementById('reviewId').value = result.reviewID;
+                    }
+                } else {
+                    showResult('createResult', false, result.message || '创建失败', result);
+                }
+            } catch (error) {
+                showResult('createResult', false, '请求失败: ' + error.message);
+            }
+        }
+
+        // 查询评价详情
+        async function getReview() {
+            const config = getConfig();
+            const reviewId = document.getElementById('reviewId').value;
+            
+            if (!reviewId) {
+                showResult('queryResult', false, '请输入评价ID');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${config.baseUrl}/v1/review/${reviewId}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('queryResult', true, '查询成功！', result);
+                } else {
+                    showResult('queryResult', false, result.message || '查询失败', result);
+                }
+            } catch (error) {
+                showResult('queryResult', false, '请求失败: ' + error.message);
+            }
+        }
+
+        // 查询用户所有评价
+        async function listReviews() {
+            const config = getConfig();
+            const page = document.getElementById('page').value;
+            const size = document.getElementById('size').value;
+
+            try {
+                const response = await fetch(`${config.baseUrl}/v1/${config.userId}/reviews?page=${page}&size=${size}`);
+                const result = await response.json();
+                
+                if (response.ok) {
+                    showResult('listResult', true, `查询成功，共 ${result.list?.length || 0} 条评价`, result);
+                } else {
+                    showResult('listResult', false, result.message || '查询失败', result);
+                }
+            } catch (error) {
+                showResult('listResult', false, '请求失败: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

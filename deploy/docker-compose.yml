@@ -1,0 +1,110 @@
+version: "3.9"
+
+networks:
+  review-network:
+    driver: bridge
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: review-mysql
+    command: --default-authentication-plugin=mysql_native_password
+    restart: unless-stopped
+    networks:
+      - review-network
+    ports:
+      - "13306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root1234
+      MYSQL_DATABASE: review
+      TZ: Asia/Shanghai
+    volumes:
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  redis:
+    image: redis:7.2
+    container_name: review-redis
+    restart: unless-stopped
+    networks:
+      - review-network
+    ports:
+      - "6379:6379"
+
+  consul:
+    image: hashicorp/consul:1.17
+    container_name: review-consul
+    command: agent -dev -client=0.0.0.0
+    networks:
+      - review-network
+    ports:
+      - "8500:8500"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.2
+    container_name: review-zookeeper
+    networks:
+      - review-network
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_SERVER_ID: 1
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.3.2
+    container_name: review-kafka
+    depends_on:
+      - zookeeper
+    networks:
+      - review-network
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://review-kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+    container_name: review-es
+    networks:
+      - review-network
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.3
+    container_name: review-kibana
+    depends_on:
+      - elasticsearch
+    networks:
+      - review-network
+    ports:
+      - "5601:5601"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+
+  canal-server:
+    image: canal/canal-server:v1.1.7
+    container_name: review-canal
+    depends_on:
+      - mysql
+      - kafka
+    networks:
+      - review-network
+    ports:
+      - "11111:11111"
+    volumes:
+      - ./canal/canal.properties:/home/admin/canal-server/conf/canal.properties
+      - ./canal/instance.properties:/home/admin/canal-server/conf/example/instance.properties

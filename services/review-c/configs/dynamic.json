@@ -1,0 +1,22 @@
+{
+  "_comment": "[本次修改] 动态配置文件，支持热更新 | 修改时间：2026-03-08",
+  "jwt": {
+    "secret": "review-system-secret-key-2026",
+    "expire_time": 24
+  },
+  "ratelimit": {
+    "qps": 100,
+    "burst": 150
+  },
+  "circuitbreaker": {
+    "failure_threshold": 5,
+    "success_threshold": 3,
+    "timeout": 30
+  },
+  "features": {
+    "enable_anonymous_review": true,
+    "enable_auto_audit": false,
+    "max_review_length": 500,
+    "min_review_length": 10
+  }
+}
