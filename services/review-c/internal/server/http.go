@@ -1,6 +1,8 @@
 package server
 
 import (
+	"errors"
+	"fmt"
 	"review-c/internal/conf"
 	"review-c/internal/middleware"
 	"review-c/internal/service"
@@ -8,7 +10,6 @@ import (
 	"strconv"
 
 	"github.com/go-kratos/kratos/v2/log"
-	kratosMiddleware "github.com/go-kratos/kratos/v2/middleware"
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	"github.com/go-kratos/kratos/v2/middleware/validate"
 	"github.com/go-kratos/kratos/v2/transport/http"
@@ -22,7 +23,7 @@ import (
 //  3. Logging - 请求日志
 //  4. RateLimit - 限流（C端专用）
 //  5. CircuitBreaker - 熔断（C端专用）
-//  6. Auth - JWT认证（部分接口可选）
+//  6. OptionalAuth - 主链路解析JWT，公开接口可匿名访问
 //  7. Validate - 参数校验
 //
 // 修改时间：2026-03-08
@@ -42,7 +43,9 @@ func NewHTTPServer(c *conf.Server, review *service.ReviewService, logger log.Log
 			middleware.RateLimitMiddleware(),
 			// 5. CircuitBreaker - 熔断保护（C端专用）
 			middleware.CircuitBreakerMiddleware(),
-			// 6. Validate - 参数校验
+			// 6. JWT 解析进入主链路，私有接口在handler内强制要求已登录且为user角色
+			middleware.OptionalAuthMiddleware(),
+			// 7. Validate - 参数校验
 			validate.Validator(),
 		),
 	}
@@ -58,14 +61,38 @@ func NewHTTPServer(c *conf.Server, review *service.ReviewService, logger log.Log
 	}
 
 	srv := http.NewServer(opts...)
+	registerReviewRoutes(srv, review)
 
-	// 注册C端API
-	reviewv1.RegisterReviewHTTPServer(srv, review)
+	return srv
+}
 
-	// [本次修改] 添加自定义路由，使用可选认证
+func registerReviewRoutes(srv *http.Server, review *service.ReviewService) {
 	r := srv.Route("/")
 
-	// 公开接口 - 不需要认证
+	r.POST("/v1/review", func(ctx http.Context) error {
+		authUserID, err := requireUserAuth(ctx)
+		if err != nil {
+			return err
+		}
+
+		var in reviewv1.CreateReviewRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		in.UserID = authUserID
+		if err := in.Validate(); err != nil {
+			return err
+		}
+		data, err := review.CreateReview(ctx, &in)
+		if err != nil {
+			return err
+		}
+		return ctx.Result(200, data)
+	})
+
 	r.GET("/v1/review/{reviewID}", func(ctx http.Context) error {
 		type uri struct {
 			ReviewID string `json:"reviewID"`
@@ -78,15 +105,66 @@ func NewHTTPServer(c *conf.Server, review *service.ReviewService, logger log.Log
 		if err != nil {
 			return err
 		}
-		// [本次修改] 使用正确的请求参数调用GetReview
-		data, err := review.GetReview(ctx, &reviewv1.GetReviewRequest{ReviewID: reviewID})
+		req := &reviewv1.GetReviewRequest{ReviewID: reviewID}
+		if err := req.Validate(); err != nil {
+			return err
+		}
+		data, err := review.GetReview(ctx, req)
 		if err != nil {
 			return err
 		}
 		return ctx.Result(200, data)
 	})
 
-	// C端查看店铺评价列表（公开）
+	r.GET("/v1/{userID}/reviews", func(ctx http.Context) error {
+		authUserID, err := requireUserAuth(ctx)
+		if err != nil {
+			return err
+		}
+
+		type uri struct {
+			UserID string `json:"userID"`
+		}
+		type query struct {
+			Page int32 `json:"page"`
+			Size int32 `json:"size"`
+		}
+		var inURI uri
+		if err := ctx.BindVars(&inURI); err != nil {
+			return err
+		}
+		var inQuery query
+		if err := ctx.BindQuery(&inQuery); err != nil {
+			return err
+		}
+		userID, err := strconv.ParseInt(inURI.UserID, 10, 64)
+		if err != nil {
+			return err
+		}
+		if userID != authUserID {
+			return fmt.Errorf("forbidden: cannot access other user's reviews")
+		}
+		if inQuery.Page <= 0 {
+			inQuery.Page = 1
+		}
+		if inQuery.Size <= 0 {
+			inQuery.Size = 10
+		}
+		req := &reviewv1.ListReviewByUserIDRequest{
+			UserID: userID,
+			Page:   inQuery.Page,
+			Size:   inQuery.Size,
+		}
+		if err := req.Validate(); err != nil {
+			return err
+		}
+		data, err := review.ListReviewByUserID(ctx, req)
+		if err != nil {
+			return err
+		}
+		return ctx.Result(200, data)
+	})
+
 	r.GET("/v1/store/{storeID}/reviews", func(ctx http.Context) error {
 		type uri struct {
 			StoreID string `json:"storeID"`
@@ -113,61 +191,35 @@ func NewHTTPServer(c *conf.Server, review *service.ReviewService, logger log.Log
 		if inQuery.Size <= 0 {
 			inQuery.Size = 10
 		}
-		data, err := review.ListReviewByStoreID(ctx, &reviewv1.ListReviewByStoreIDRequest{
+		req := &reviewv1.ListReviewByStoreIDRequest{
 			StoreID: storeID,
 			Page:    inQuery.Page,
 			Size:    inQuery.Size,
-		})
+		}
+		if req.StoreID <= 0 {
+			return errors.New("storeID must be greater than 0")
+		}
+		data, err := review.ListReviewByStoreID(ctx, req)
 		if err != nil {
 			return err
 		}
 		return ctx.Result(200, data)
 	})
-
-	return srv
 }
 
-// NewAuthenticatedHTTPServer 创建需要认证的HTTP服务器
-// [本次修改] 创建带认证的HTTP服务器
-// 用于需要登录的接口
-func NewAuthenticatedHTTPServer(c *conf.Server, review *service.ReviewService, logger log.Logger) *http.Server {
-	var opts = []http.ServerOption{
-		http.Middleware(
-			recovery.Recovery(),
-			middleware.TraceMiddleware("review-c"),
-			middleware.LoggingMiddleware(),
-			middleware.RateLimitMiddleware(),
-			middleware.CircuitBreakerMiddleware(),
-			// [本次修改] 添加JWT认证和角色验证（仅允许user角色）
-			middleware.AuthMiddleware(),
-			middleware.RoleAuthMiddleware([]string{"user"}),
-			validate.Validator(),
-		),
+func requireUserAuth(ctx http.Context) (int64, error) {
+	userID, ok := middleware.GetUserIDFromContext(ctx)
+	if !ok {
+		return 0, errors.New("unauthorized: login required")
 	}
 
-	if c.Http.Network != "" {
-		opts = append(opts, http.Network(c.Http.Network))
+	userType, ok := middleware.GetUserTypeFromContext(ctx)
+	if !ok {
+		return 0, errors.New("unauthorized: user type missing")
 	}
-	if c.Http.Addr != "" {
-		opts = append(opts, http.Address(c.Http.Addr))
-	}
-	if c.Http.Timeout != nil {
-		opts = append(opts, http.Timeout(c.Http.Timeout.AsDuration()))
+	if userType != "user" {
+		return 0, fmt.Errorf("forbidden: user type '%s' is not allowed", userType)
 	}
 
-	srv := http.NewServer(opts...)
-	reviewv1.RegisterReviewHTTPServer(srv, review)
-
-	return srv
-}
-
-// ChainMiddleware 链式组合中间件
-// [本次修改] 辅助函数，用于组合多个中间件
-func ChainMiddleware(mws ...kratosMiddleware.Middleware) kratosMiddleware.Middleware {
-	return func(handler kratosMiddleware.Handler) kratosMiddleware.Handler {
-		for i := len(mws) - 1; i >= 0; i-- {
-			handler = mws[i](handler)
-		}
-		return handler
-	}
+	return userID, nil
 }

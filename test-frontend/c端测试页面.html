@@ -181,6 +181,10 @@
                         <input type="number" id="userId" value="10001">
                     </div>
                 </div>
+                <div class="form-group">
+                    <label>JWT Token</label>
+                    <input type="text" id="jwtToken" placeholder="需要登录的接口请填写 Bearer Token 的 token 部分">
+                </div>
             </div>
         </div>
 
@@ -286,8 +290,17 @@
         function getConfig() {
             return {
                 baseUrl: document.getElementById('serviceUrl').value.trim(),
-                userId: parseInt(document.getElementById('userId').value) || 10001
+                userId: parseInt(document.getElementById('userId').value) || 10001,
+                token: document.getElementById('jwtToken').value.trim()
             };
+        }
+
+        function buildHeaders(token, includeJSON = true) {
+            const headers = includeJSON ? { 'Content-Type': 'application/json' } : {};
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+            return headers;
         }
 
         // 显示结果
@@ -320,7 +333,7 @@
             try {
                 const response = await fetch(`${config.baseUrl}/v1/review`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: buildHeaders(config.token),
                     body: JSON.stringify(data)
                 });
                 const result = await response.json();
@@ -370,7 +383,10 @@
             const size = document.getElementById('size').value;
 
             try {
-                const response = await fetch(`${config.baseUrl}/v1/${config.userId}/reviews?page=${page}&size=${size}`);
+                const response = await fetch(
+                    `${config.baseUrl}/v1/${config.userId}/reviews?page=${page}&size=${size}`,
+                    { headers: buildHeaders(config.token, false) }
+                );
                 const result = await response.json();
                 
                 if (response.ok) {

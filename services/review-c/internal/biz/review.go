@@ -20,6 +20,19 @@ type CreateReviewParam struct {
 	Anonymous    bool
 }
 
+type ReviewInfo struct {
+	ReviewID     int64
+	UserID       int64
+	OrderID      int64
+	Score        int32
+	ServiceScore int32
+	ExpressScore int32
+	Content      string
+	PicInfo      string
+	VideoInfo    string
+	Status       int32
+}
+
 // ReviewRepo 评价仓库接口
 type ReviewRepo interface {
 	CreateReview(context.Context, *CreateReviewParam) (int64, error)

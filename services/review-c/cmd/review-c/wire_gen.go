@@ -31,10 +31,7 @@ func wireApp(confServer *conf.Server, registry *conf.Registry, confData *conf.Da
 	if err != nil {
 		return nil, nil, err
 	}
-	businessRepo := data.NewBusinessRepo(dataData, logger)
-	businessUsecase := biz.NewBusinessUsecase(businessRepo, logger)
-	businessService := service.NewBusinessService(businessUsecase)
-	grpcServer := server.NewGRPCServer(confServer, businessService, logger)
+	grpcServer := server.NewGRPCServer(confServer, logger)
 	reviewRepo := data.NewReviewRepo(dataData, logger)
 	reviewUsecase := biz.NewReviewUsecase(reviewRepo, logger)
 	reviewService := service.NewReviewService(reviewUsecase)

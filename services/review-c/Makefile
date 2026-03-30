@@ -36,21 +36,29 @@ config:
 .PHONY: api
 # generate api proto
 api:
-	protoc --proto_path=./api \
-	       --proto_path=./third_party \
- 	       --go_out=paths=source_relative:./api \
- 	       --go-http_out=paths=source_relative:./api \
- 	       --go-grpc_out=paths=source_relative:./api \
-	       --openapi_out=fq_schema_naming=true,default_response=false:. \
-	       $(API_PROTO_FILES)
+	@if [ -z "$(strip $(API_PROTO_FILES))" ]; then \
+		echo "No local API proto files in review-c; skipping api generation."; \
+	else \
+		protoc --proto_path=./api \
+		       --proto_path=./third_party \
+		 	       --go_out=paths=source_relative:./api \
+		 	       --go-http_out=paths=source_relative:./api \
+		 	       --go-grpc_out=paths=source_relative:./api \
+		       --openapi_out=fq_schema_naming=true,default_response=false:. \
+		       $(API_PROTO_FILES); \
+	fi
 .PHONY: validate
 # generate validate proto
 validate:
-	protoc --proto_path=. \
-           --proto_path=./third_party \
-           --go_out=paths=source_relative:. \
-           --validate_out=paths=source_relative,lang=go:. \
-           $(API_PROTO_FILES)
+	@if [ -z "$(strip $(API_PROTO_FILES))" ]; then \
+		echo "No local API proto files in review-c; skipping validate generation."; \
+	else \
+		protoc --proto_path=. \
+	           --proto_path=./third_party \
+	           --go_out=paths=source_relative:. \
+	           --validate_out=paths=source_relative,lang=go:. \
+	           $(API_PROTO_FILES); \
+	fi
 .PHONY: build
 # build
 build:

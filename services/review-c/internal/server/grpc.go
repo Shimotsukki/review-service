@@ -1,9 +1,7 @@
 package server
 
 import (
-	v1 "review-c/api/business/v1"
 	"review-c/internal/conf"
-	"review-c/internal/service"
 
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
@@ -11,7 +9,8 @@ import (
 )
 
 // NewGRPCServer new a gRPC server.
-func NewGRPCServer(c *conf.Server, business *service.BusinessService, logger log.Logger) *grpc.Server {
+func NewGRPCServer(c *conf.Server, logger log.Logger) *grpc.Server {
+	_ = logger
 	var opts = []grpc.ServerOption{
 		grpc.Middleware(
 			recovery.Recovery(),
@@ -27,6 +26,5 @@ func NewGRPCServer(c *conf.Server, business *service.BusinessService, logger log
 		opts = append(opts, grpc.Timeout(c.Grpc.Timeout.AsDuration()))
 	}
 	srv := grpc.NewServer(opts...)
-	v1.RegisterBusinessServer(srv, business)
 	return srv
 }
